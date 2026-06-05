@@ -1,0 +1,19 @@
+# secrets — never commit
+.env
+*.env
+!.env.example
+
+# build artifacts
+routez
+routez_*
+*.exe
+/dist/
+
+# runtime engagement data (programs, findings, briefs, scope images)
+.routez/
+**/.routez/
+
+# editor / OS
+.vscode/
+.idea/
+.DS_Store
