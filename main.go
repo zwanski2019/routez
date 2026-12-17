@@ -882,7 +882,7 @@ func runCLI(ctx context.Context, cfg *Config, wordlistPath, filterSizes, filterS
 	}()
 
 	file, err := os.Open(wordlistPath)
-	if err != nil { print("[-] Cannot open wordlist: "+err.Error(), "err"); return }
+	if err != nil { close(pathsChan); wg.Wait(); close(resultsChan); printerDone.Wait(); print("[-] Cannot open wordlist: "+err.Error(), "err"); return }
 	defer file.Close()
 
 	scanner := bufio.NewScanner(file)
