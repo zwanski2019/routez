@@ -2716,7 +2716,7 @@ func modeToFlags(mode string) []string {
 		return []string{"--dangerously-skip-permissions"}
 	case "AUTO":
 		return []string{"--permission-mode", "acceptEdits"}
-	default: // MANUAL / PLAN — plan only, no tool execution
+	default: // MANUAL / PLAN — request plan mode; read-only tools may still run
 		return []string{"--permission-mode", "plan"}
 	}
 }
