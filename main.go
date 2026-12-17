@@ -504,7 +504,7 @@ func main() {
 	}
 
 	fmt.Print(banner)
-	runCLI(cfg, wordlistPath, filterSizes, filterStatuses, matchStatuses, methods, addHeaders, proxy, rateLimit, jitterMS, nil)
+	runCLI(context.Background(), cfg, wordlistPath, filterSizes, filterStatuses, matchStatuses, methods, addHeaders, proxy, rateLimit, jitterMS, nil)
 }
 
 // ─── GUI server ──────────────────────────────────────────────────────────────
@@ -560,7 +560,7 @@ func launchGUI(port string) {
 				hub.broadcast("data: __DONE__\n\n")
 				return
 			}
-			runCLI(cfg, wl, "", "", "", "", "", "", 0, 0, func(line, kind string) {
+			runCLI(ctx, cfg, wl, "", "", "", "", "", 0, 0, func(line, kind string) {
 				select {
 				case <-ctx.Done():
 					return
@@ -782,7 +782,7 @@ func guiReqToConfig(req GUIRequest) (*Config, string, error) {
 
 // ─── CLI runner ──────────────────────────────────────────────────────────────
 
-func runCLI(cfg *Config, wordlistPath, filterSizes, filterStatuses, matchStatuses, methods, addHeaders, proxy string, rateLimit float64, jitterMS int, emit func(line, kind string)) {
+func runCLI(ctx context.Context, cfg *Config, wordlistPath, filterSizes, filterStatuses, matchStatuses, methods, addHeaders, proxy string, rateLimit float64, jitterMS int, emit func(line, kind string)) {
 	print := func(line, kind string) {
 		if emit != nil { emit(line, kind) } else { fmt.Println(colorize2(kind, line)) }
 	}
@@ -862,7 +862,7 @@ func runCLI(cfg *Config, wordlistPath, filterSizes, filterStatuses, matchStatuse
 
 	for i := 0; i < cfg.Workers; i++ {
 		wg.Add(1)
-		go func() { defer wg.Done(); workerLoop(client, tokenJar, cfg, pathsChan, resultsChan, stats) }()
+		go func() { defer wg.Done(); workerLoop(ctx, client, tokenJar, cfg, pathsChan, resultsChan, stats) }()
 	}
 
 	var printerDone sync.WaitGroup
@@ -882,14 +882,22 @@ func runCLI(cfg *Config, wordlistPath, filterSizes, filterStatuses, matchStatuse
 	}()
 
 	file, err := os.Open(wordlistPath)
-	if err != nil { print("[-] Cannot open wordlist: "+err.Error(), "err"); return }
+	if err != nil { close(pathsChan); wg.Wait(); close(resultsChan); printerDone.Wait(); print("[-] Cannot open wordlist: "+err.Error(), "err"); return }
 	defer file.Close()
 
 	scanner := bufio.NewScanner(file)
+scanLoop:
 	for scanner.Scan() {
 		ln := strings.TrimSpace(scanner.Text())
 		if ln == "" || strings.HasPrefix(ln, "#") { continue }
-		pathsChan <- ln
+		select {
+		case <-ctx.Done():
+			break scanLoop
+		case pathsChan <- ln:
+		}
+	}
+	if err := scanner.Err(); err != nil && ctx.Err() == nil {
+		print("[-] Wordlist read failed: "+err.Error(), "err")
 	}
 	close(pathsChan)
 	wg.Wait()
@@ -913,41 +921,73 @@ func runCLI(cfg *Config, wordlistPath, filterSizes, filterStatuses, matchStatuse
 
 // ─── Worker / probe ──────────────────────────────────────────────────────────
 
-func workerLoop(client *http.Client, jar *TokenJar, cfg *Config, queue <-chan string, results chan<- Result, stats *Stats) {
+func workerLoop(ctx context.Context, client *http.Client, jar *TokenJar, cfg *Config, queue <-chan string, results chan<- Result, stats *Stats) {
 	var limiter <-chan time.Time
 	if cfg.RateLimit > 0 { t := time.NewTicker(cfg.RateLimit); defer t.Stop(); limiter = t.C }
-	for rawPath := range queue {
+	for {
+		var rawPath string
+		var ok bool
+		select {
+		case <-ctx.Done():
+			return
+		case rawPath, ok = <-queue:
+			if !ok { return }
+		}
 		path := strings.TrimPrefix(rawPath, "/")
 		targetURL, err := url.Parse(cfg.BaseURL + path)
 		if err != nil { continue }
 		for _, method := range cfg.Methods {
-			if limiter != nil { <-limiter }
-			if cfg.Jitter > 0 { time.Sleep(time.Duration(rand.Int63n(int64(cfg.Jitter)))) }
-			if r := probe(client, jar, cfg, method, targetURL, path, stats); r != nil { results <- *r }
+			if ctx.Err() != nil { return }
+			if limiter != nil {
+				select { case <-ctx.Done(): return; case <-limiter: }
+			}
+			if cfg.Jitter > 0 {
+				timer := time.NewTimer(time.Duration(rand.Int63n(int64(cfg.Jitter))))
+				select {
+				case <-ctx.Done():
+					timer.Stop()
+					return
+				case <-timer.C:
+				}
+			}
+			if r := probe(ctx, client, jar, cfg, method, targetURL, path, stats); r != nil {
+				select { case <-ctx.Done(): return; case results <- *r: }
+			}
 		}
 	}
 }
 
-func probe(client *http.Client, jar *TokenJar, cfg *Config, method string, targetURL *url.URL, path string, stats *Stats) *Result {
+func probe(ctx context.Context, client *http.Client, jar *TokenJar, cfg *Config, method string, targetURL *url.URL, path string, stats *Stats) *Result {
 	var lastErr error
 	for attempt := 0; attempt <= cfg.RetryCount; attempt++ {
-		if attempt > 0 { time.Sleep(cfg.RetryDelay) }
-		r, err := doRequest(client, jar, cfg, method, targetURL, path, stats)
+		if ctx.Err() != nil { return nil }
+		if attempt > 0 {
+			timer := time.NewTimer(cfg.RetryDelay)
+			select {
+			case <-ctx.Done():
+				timer.Stop()
+				return nil
+			case <-timer.C:
+			}
+		}
+		r, err := doRequest(ctx, client, jar, cfg, method, targetURL, path, stats)
+		if ctx.Err() != nil { return nil }
 		if err == nil { return r }
 		lastErr = err
 	}
+	if ctx.Err() != nil { return nil }
 	stats.Errors.Add(1)
 	if cfg.Verbose { fmt.Fprintf(os.Stderr, "[-] Error %-7s /%s: %v\n", method, path, lastErr) }
 	return nil
 }
 
-func doRequest(client *http.Client, jar *TokenJar, cfg *Config, method string, targetURL *url.URL, path string, stats *Stats) (*Result, error) {
+func doRequest(parent context.Context, client *http.Client, jar *TokenJar, cfg *Config, method string, targetURL *url.URL, path string, stats *Stats) (*Result, error) {
 	var bodyReader io.Reader
 	if method == "POST" || method == "PUT" || method == "PATCH" { bodyReader = bytes.NewReader([]byte("{}")) }
-	ctx, cancel := context.WithTimeout(context.Background(), cfg.Timeout)
+	reqCtx, cancel := context.WithTimeout(parent, cfg.Timeout)
 	defer cancel()
 
-	req, err := http.NewRequestWithContext(ctx, method, targetURL.String(), bodyReader)
+	req, err := http.NewRequestWithContext(reqCtx, method, targetURL.String(), bodyReader)
 	if err != nil { return nil, err }
 	if tok := jar.Get(); tok != "" { req.Header.Set("Authorization", "Bearer "+tok) }
 	req.Header.Set("Content-Type", "application/json")
