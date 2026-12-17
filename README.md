@@ -53,6 +53,12 @@ GPL-3.0-or-later. See [LICENSE](LICENSE).
 > Authorised security testing only. Use against targets you have explicit permission
 > to test (e.g. an in-scope bug-bounty program).
 
+## Mission execution and traffic controls
+
+The orchestration panel defaults to **AUTO (`acceptEdits`)**. Clicking Run starts the Claude Code orchestration immediately; AUTO is not a plan-only preview and may accept file edits. Use **PLAN (`MANUAL`)** when you want a plan without tool execution. **YOLO** passes `--dangerously-skip-permissions` and disables Claude Code permission checks; avoid it for ordinary engagements. Review the selected mode and the exact in-scope target before every run.
+
+The `-rate` setting is applied independently inside each worker, not as a global request-per-second ceiling. With `-c N`, aggregate request throughput can approach `N × rate` before jitter and server/network effects. Retries are performed inside the request probe after the worker's rate-limit wait, so retry attempts are not independently rate-limited. The default CLI configuration uses 20 workers and one retry. Use a low worker count, conservative rate, and minimal retries; monitor actual traffic and stop if it exceeds the engagement's written limits. Do not interpret `-rate` as a hard aggregate cap.
+
 ## Engagement safety
 
 routez is a research assistant, not an authorization system. Before running any mission, verify the current program policy and exact asset scope yourself. Review generated playbooks and AI-suggested actions before execution; do not treat a parsed scope screenshot, model response, or cached program description as authoritative. Use low request rates, honor program restrictions, and stop when scope or authorization is ambiguous.
