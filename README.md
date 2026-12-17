@@ -52,3 +52,23 @@ GPL-3.0-or-later. See [LICENSE](LICENSE).
 
 > Authorised security testing only. Use against targets you have explicit permission
 > to test (e.g. an in-scope bug-bounty program).
+
+## Engagement safety
+
+routez is a research assistant, not an authorization system. Before running any mission, verify the current program policy and exact asset scope yourself. Review generated playbooks and AI-suggested actions before execution; do not treat a parsed scope screenshot, model response, or cached program description as authoritative. Use low request rates, honor program restrictions, and stop when scope or authorization is ambiguous.
+
+Do not run destructive tests, denial-of-service checks, credential attacks, or tests against third-party infrastructure unless the written authorization explicitly covers them. Keep API keys in local environment files, never commit .env, and review tool output before sharing reports.
+
+## Limitations
+
+AI-generated analysis and playbooks can be incomplete or incorrect. Route discovery does not establish a vulnerability, and a fuzzer response difference is only a lead for manual validation. Verify findings independently and redact sensitive response data.
+
+## Contributing
+
+Contributions are welcome. Please include a concise problem statement, reproduction steps against a local fixture or authorized target, expected behavior, and relevant tests. Avoid committing secrets, live target data, or exploit artifacts from private engagements.
+
+## Project discovery
+
+**Suggested GitHub topics:** api-security, bug-bounty, recon, golang, security-research, application-security
+
+For bug reports and feature requests, open a GitHub issue with a minimal reproduction and sanitized evidence. Contributions should include tests or a clear validation procedure. Please read the license before reusing or redistributing this project.
