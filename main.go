@@ -560,7 +560,7 @@ func launchGUI(port string) {
 				hub.broadcast("data: __DONE__\n\n")
 				return
 			}
-			runCLI(ctx, cfg, wl, "", "", "", "", "", 0, 0, func(line, kind string) {
+			runCLI(ctx, cfg, wl, "", "", "", "", "", "", 0, 0, func(line, kind string) {
 				select {
 				case <-ctx.Done():
 					return
