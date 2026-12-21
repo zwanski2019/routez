@@ -6,7 +6,6 @@
 
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 [![Go version](https://img.shields.io/github/go-mod/go-version/zwanski2019/routez)](go.mod)
-[![Go CI](https://github.com/zwanski2019/routez/actions/workflows/go.yml/badge.svg)](https://github.com/zwanski2019/routez/actions/workflows/go.yml)
 [![Last commit](https://img.shields.io/github/last-commit/zwanski2019/routez)](https://github.com/zwanski2019/routez/commits/main)
 [![Stars](https://img.shields.io/github/stars/zwanski2019/routez?style=social)](https://github.com/zwanski2019/routez/stargazers)
 
