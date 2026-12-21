@@ -1,0 +1,34 @@
+name: Bug report
+description: Something in routez doesn't work as documented
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you ran, what you expected, what you got.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Use a local fixture or test server. Don't paste live target data, tokens or private program details.
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version / commit
+      description: Version from the CLI banner (e.g. v2.2.0) or `git rev-parse --short HEAD`
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      description: OS, language runtime version
+  - type: textarea
+    id: logs
+    attributes:
+      label: Output or logs
+      render: text

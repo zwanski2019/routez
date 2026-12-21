@@ -23,3 +23,7 @@ jobs:
         run: go test ./...
       - name: Run vet
         run: go vet ./...
+      - name: Build
+        run: go build -o routez .
+      - name: Smoke test
+        run: ./routez -h

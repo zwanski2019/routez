@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="741" height="440" viewBox="0 0 741 440" role="img" aria-label="routez against a local test server">
+<rect width="741" height="440" rx="10" fill="#0d1117" stroke="#30363d"/>
+<rect width="741" height="30" rx="10" fill="#161b22"/><rect y="20" width="741" height="10" fill="#161b22"/>
+<circle cx="18" cy="15" r="6" fill="#ff5f56"/><circle cx="38" cy="15" r="6" fill="#ffbd2e"/><circle cx="58" cy="15" r="6" fill="#27c93f"/>
+<text x="370.5" y="19" fill="#8b949e" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle">routez against a local test server</text>
+<g font-family="DejaVu Sans Mono, Menlo, Consolas, Liberation Mono, monospace" font-size="14" xml:space="preserve">
+<text x="18" y="56" fill="#7ee787" style="white-space:pre">$ routez -u http://127.0.0.1:8099/ -w words.txt -m GET,POST -c 4 -ds 404,501</text>
+<text x="18" y="74" fill="#c9d1d9" style="white-space:pre"></text>
+<text x="18" y="92" fill="#c9d1d9" style="white-space:pre">  ██████╗  ██████╗ ██╗   ██╗████████╗███████╗███████╗</text>
+<text x="18" y="110" fill="#c9d1d9" style="white-space:pre">  ██╔══██╗██╔═══██╗██║   ██║╚══██╔══╝██╔════╝╚════██║</text>
+<text x="18" y="128" fill="#c9d1d9" style="white-space:pre">  ██████╔╝██║   ██║██║   ██║   ██║   █████╗      ██╔╝</text>
+<text x="18" y="146" fill="#c9d1d9" style="white-space:pre">  ██╔══██╗██║   ██║██║   ██║   ██║   ██╔══╝     ██╔╝</text>
+<text x="18" y="164" fill="#c9d1d9" style="white-space:pre">  ██║  ██║╚██████╔╝╚██████╔╝   ██║   ███████╗   ██║</text>
+<text x="18" y="182" fill="#c9d1d9" style="white-space:pre">  ╚═╝  ╚═╝ ╚═════╝  ╚═════╝    ╚═╝   ╚══════╝   ╚═╝</text>
+<text x="18" y="200" fill="#c9d1d9" style="white-space:pre">  api route fuzzer v2.2.0 — zwanski tech  [ZWANSKI MISSION CONTROL]</text>
+<text x="18" y="218" fill="#79c0ff" style="white-space:pre">[*] Target   : http://127.0.0.1:8099/</text>
+<text x="18" y="236" fill="#79c0ff" style="white-space:pre">[*] Methods  : GET, POST</text>
+<text x="18" y="254" fill="#79c0ff" style="white-space:pre">[*] Workers  : 4</text>
+<text x="18" y="272" fill="#c9d1d9" style="white-space:pre">────────────────────────────────────────────────────────────────────────────────────</text>
+<text x="18" y="290" fill="#c9d1d9" style="white-space:pre">METHOD   STATUS SIZE      TIME    UMS   CONTENT-TYPE           ROUTE</text>
+<text x="18" y="308" fill="#c9d1d9" style="white-space:pre">────────────────────────────────────────────────────────────────────────────────────</text>
+<text x="18" y="326" fill="#7ee787" style="white-space:pre">[+] GET      200    199       1ms           text/html              /admin/</text>
+<text x="18" y="344" fill="#7ee787" style="white-space:pre">[+] GET      200    12        3ms           application/octet-str… /api/v1/health</text>
+<text x="18" y="362" fill="#7ee787" style="white-space:pre">[+] GET      200    13        3ms           application/octet-str… /api/v1/users</text>
+<text x="18" y="380" fill="#7ee787" style="white-space:pre">[+] GET      200    3         2ms           text/plain             /robots.txt</text>
+<text x="18" y="398" fill="#c9d1d9" style="white-space:pre">────────────────────────────────────────────────────────────────────────────────────</text>
+<text x="18" y="416" fill="#7ee787" style="white-space:pre">[✓] Done in 8ms | Sent: 12 | Hits: 4 | Errors: 0 | Filtered: 8</text>
+</g>
+</svg>
