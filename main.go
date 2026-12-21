@@ -18,10 +18,10 @@ package main
 
 import (
 	"bufio"
-	"encoding/base64"
 	"bytes"
 	"context"
 	"crypto/tls"
+	"encoding/base64"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -116,9 +116,9 @@ type ORMessage struct {
 }
 
 type ORRequest struct {
-	Model    string      `json:"model"`
-	Messages []ORMessage `json:"messages"`
-	MaxTokens int        `json:"max_tokens"`
+	Model     string      `json:"model"`
+	Messages  []ORMessage `json:"messages"`
+	MaxTokens int         `json:"max_tokens"`
 }
 
 type ORResponse struct {
@@ -238,29 +238,39 @@ func (a *AIClient) askModel(model, systemPrompt, userMsg string) (string, error)
 // AI feature functions
 
 func (a *AIClient) analyzeHit(result Result) string {
-	if !a.available() { return "" }
+	if !a.available() {
+		return ""
+	}
 	sys := `You are an elite bug bounty hunter assistant. Analyze HTTP responses and identify security issues.
 Be concise: 1-2 sentences max. Focus on: auth bypass, info disclosure, IDOR, SSRF, RCE indicators, sensitive data.
 Start with a risk tag: [CRITICAL] [HIGH] [MEDIUM] [LOW] [INFO] or [NOISE].`
 	msg := fmt.Sprintf("Route: /%s | Method: %s | Status: %d | Size: %d bytes | Content-Type: %s | Upstream-MS: %s | Location: %s",
 		result.Path, result.Method, result.Status, result.BodySize, result.ContentType, result.UpstreamMS, result.Location)
 	out, err := a.ask(sys, msg)
-	if err != nil { return "" }
+	if err != nil {
+		return ""
+	}
 	return out
 }
 
 func (a *AIClient) classifyEndpoint(path string) string {
-	if !a.available() { return "" }
+	if !a.available() {
+		return ""
+	}
 	sys := `You are an API security expert. Given a URL path, classify its likely purpose and attack value.
 Reply with one line: [category] brief description. Categories: AUTH, ADMIN, DATA_EXPORT, USER_MGMT, FILE_OPS, PAYMENT, CONFIG, DEBUG, WEBHOOK, GRAPHQL, OTHER.
 Keep it under 80 chars total.`
 	out, err := a.ask(sys, "Classify this API endpoint: /"+path)
-	if err != nil { return "" }
+	if err != nil {
+		return ""
+	}
 	return out
 }
 
 func (a *AIClient) suggestFilters(results []Result) string {
-	if !a.available() || len(results) == 0 { return "" }
+	if !a.available() || len(results) == 0 {
+		return ""
+	}
 	sys := `You are a web fuzzing expert. Analyze scan results and suggest better ffuf/routez filter flags.
 Output only the flags, e.g.: -ds 401,403 -fs 27,134 -ms 200,201,302
 No explanation needed.`
@@ -269,12 +279,16 @@ No explanation needed.`
 		sb.WriteString(fmt.Sprintf("%d %d %s\n", r.Status, r.BodySize, r.ContentType))
 	}
 	out, err := a.ask(sys, "Results:\n"+sb.String())
-	if err != nil { return "" }
+	if err != nil {
+		return ""
+	}
 	return out
 }
 
 func (a *AIClient) generateReport(target string, results []Result) string {
-	if !a.available() || len(results) == 0 { return "" }
+	if !a.available() || len(results) == 0 {
+		return ""
+	}
 	sys := `You are a professional bug bounty report writer. Write a concise, technical finding report.
 Format:
 ## Summary
@@ -290,12 +304,16 @@ CVSS score if applicable. Keep it professional and factual.`
 			r.Status, r.Method, r.Path, r.BodySize, r.ContentType))
 	}
 	out, err := a.ask(sys, sb.String())
-	if err != nil { return "AI report generation failed: " + err.Error() }
+	if err != nil {
+		return "AI report generation failed: " + err.Error()
+	}
 	return out
 }
 
 func (a *AIClient) detectWAF(results []Result) string {
-	if !a.available() || len(results) == 0 { return "" }
+	if !a.available() || len(results) == 0 {
+		return ""
+	}
 	sys := `You are a WAF/security detection expert. Analyze HTTP response patterns and identify:
 1. WAF vendor if detectable (Cloudflare, Akamai, AWS WAF, F5, Imperva, etc.)
 2. Rate limiting behavior
@@ -308,31 +326,43 @@ Be concise, max 5 lines.`
 			r.Status, r.BodySize, r.UpstreamMS, r.ContentType, r.Path))
 	}
 	out, err := a.ask(sys, "Analyze these response patterns:\n"+sb.String())
-	if err != nil { return "" }
+	if err != nil {
+		return ""
+	}
 	return out
 }
 
 func (a *AIClient) generatePayloads(path, method string) string {
-	if !a.available() { return "" }
+	if !a.available() {
+		return ""
+	}
 	sys := `You are a web application penetration tester. Generate targeted test payloads for an API endpoint.
 Include: SQLi, XSS, SSTI, path traversal, SSRF, XXE snippets as applicable.
 Format as JSON array of strings. Max 10 payloads. Keep each under 100 chars.`
 	out, err := a.ask(sys, fmt.Sprintf("Generate payloads for: %s /%s", method, path))
-	if err != nil { return "" }
+	if err != nil {
+		return ""
+	}
 	return out
 }
 
 func (a *AIClient) explainStatus(status int, path, ct string) string {
-	if !a.available() { return "" }
+	if !a.available() {
+		return ""
+	}
 	sys := `You are an HTTP security expert. Explain what an HTTP status code means in a bug bounty context.
 One sentence, focus on exploitation implications.`
 	out, err := a.ask(sys, fmt.Sprintf("Status %d on /%s (Content-Type: %s) — what does this mean for a bug bounty hunter?", status, path, ct))
-	if err != nil { return "" }
+	if err != nil {
+		return ""
+	}
 	return out
 }
 
 func (a *AIClient) rankFindings(results []Result) string {
-	if !a.available() || len(results) == 0 { return "" }
+	if !a.available() || len(results) == 0 {
+		return ""
+	}
 	sys := `You are a senior bug bounty triager. Rank these endpoints by exploitation potential.
 Output a numbered list, highest value first. Include estimated CVSS range.
 Format: N. [CVSS X.X-X.X] METHOD /path — reason`
@@ -341,12 +371,16 @@ Format: N. [CVSS X.X-X.X] METHOD /path — reason`
 		sb.WriteString(fmt.Sprintf("%s /%s → %d (%d bytes)\n", r.Method, r.Path, r.Status, r.BodySize))
 	}
 	out, err := a.ask(sys, "Rank these findings:\n"+sb.String())
-	if err != nil { return "" }
+	if err != nil {
+		return ""
+	}
 	return out
 }
 
 func (a *AIClient) suggestNextSteps(target string, results []Result) string {
-	if !a.available() || len(results) == 0 { return "" }
+	if !a.available() || len(results) == 0 {
+		return ""
+	}
 	sys := `You are an offensive security researcher. Based on discovered endpoints, suggest concrete next steps.
 Focus on: chaining findings, parameter fuzzing targets, auth testing, IDOR opportunities.
 Output a tactical checklist, max 8 items.`
@@ -356,7 +390,9 @@ Output a tactical checklist, max 8 items.`
 		sb.WriteString(fmt.Sprintf("- %s /%s [%d]\n", r.Method, r.Path, r.Status))
 	}
 	out, err := a.ask(sys, sb.String())
-	if err != nil { return "" }
+	if err != nil {
+		return ""
+	}
 	return out
 }
 
@@ -367,7 +403,7 @@ type TokenJar struct {
 	token string
 }
 
-func (j *TokenJar) Get() string { j.mu.RLock(); defer j.mu.RUnlock(); return j.token }
+func (j *TokenJar) Get() string  { j.mu.RLock(); defer j.mu.RUnlock(); return j.token }
 func (j *TokenJar) Set(t string) { j.mu.Lock(); defer j.mu.Unlock(); j.token = t }
 
 // ─── Result / Stats ──────────────────────────────────────────────────────────
@@ -538,12 +574,20 @@ func launchGUI(port string) {
 	})
 
 	http.HandleFunc("/run", func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost { http.Error(w, "POST only", 405); return }
+		if r.Method != http.MethodPost {
+			http.Error(w, "POST only", 405)
+			return
+		}
 		var req GUIRequest
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil { http.Error(w, err.Error(), 400); return }
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			http.Error(w, err.Error(), 400)
+			return
+		}
 
 		runMu.Lock()
-		if activeCancel != nil { activeCancel() }
+		if activeCancel != nil {
+			activeCancel()
+		}
 		ctx, cancel := context.WithCancel(context.Background())
 		activeCancel = cancel
 		runMu.Unlock()
@@ -578,7 +622,10 @@ func launchGUI(port string) {
 
 	http.HandleFunc("/stop", func(w http.ResponseWriter, r *http.Request) {
 		runMu.Lock()
-		if activeCancel != nil { activeCancel(); activeCancel = nil }
+		if activeCancel != nil {
+			activeCancel()
+			activeCancel = nil
+		}
 		runMu.Unlock()
 		w.WriteHeader(http.StatusOK)
 	})
@@ -588,7 +635,10 @@ func launchGUI(port string) {
 		w.Header().Set("Cache-Control", "no-cache")
 		w.Header().Set("Connection", "keep-alive")
 		flusher, ok := w.(http.Flusher)
-		if !ok { http.Error(w, "streaming unsupported", 500); return }
+		if !ok {
+			http.Error(w, "streaming unsupported", 500)
+			return
+		}
 		ch := hub.subscribe()
 		defer hub.unsubscribe(ch)
 		for {
@@ -622,7 +672,9 @@ func launchGUI(port string) {
 	})
 
 	http.HandleFunc("/ai/classify", func(w http.ResponseWriter, r *http.Request) {
-		var req struct{ Path string `json:"path"` }
+		var req struct {
+			Path string `json:"path"`
+		}
 		json.NewDecoder(r.Body).Decode(&req)
 		out := ai.classifyEndpoint(req.Path)
 		json.NewEncoder(w).Encode(map[string]string{"result": out})
@@ -639,7 +691,9 @@ func launchGUI(port string) {
 	})
 
 	http.HandleFunc("/ai/waf", func(w http.ResponseWriter, r *http.Request) {
-		var req struct{ Results []Result `json:"results"` }
+		var req struct {
+			Results []Result `json:"results"`
+		}
 		json.NewDecoder(r.Body).Decode(&req)
 		out := ai.detectWAF(req.Results)
 		json.NewEncoder(w).Encode(map[string]string{"result": out})
@@ -656,7 +710,9 @@ func launchGUI(port string) {
 	})
 
 	http.HandleFunc("/ai/rank", func(w http.ResponseWriter, r *http.Request) {
-		var req struct{ Results []Result `json:"results"` }
+		var req struct {
+			Results []Result `json:"results"`
+		}
 		json.NewDecoder(r.Body).Decode(&req)
 		out := ai.rankFindings(req.Results)
 		json.NewEncoder(w).Encode(map[string]string{"result": out})
@@ -681,13 +737,17 @@ func launchGUI(port string) {
 	})
 
 	http.HandleFunc("/ai/chat", func(w http.ResponseWriter, r *http.Request) {
-		var req struct{ Message string `json:"message"` }
+		var req struct {
+			Message string `json:"message"`
+		}
 		json.NewDecoder(r.Body).Decode(&req)
 		sys := `You are routez AI, an embedded assistant for an API fuzzing tool used by bug bounty hunters.
 Help with: interpreting findings, suggesting attacks, explaining HTTP behaviors, writing PoCs, CVSS scoring.
 Be direct, technical, concise. User is an experienced researcher.`
 		out, err := ai.ask(sys, req.Message)
-		if err != nil { out = "AI error: " + err.Error() }
+		if err != nil {
+			out = "AI error: " + err.Error()
+		}
 		json.NewEncoder(w).Encode(map[string]string{"result": out})
 	})
 
@@ -732,22 +792,37 @@ func openBrowser(u string) {
 	var cmd string
 	var args []string
 	switch runtime.GOOS {
-	case "linux":   cmd = "xdg-open"; args = []string{u}
-	case "darwin":  cmd = "open"; args = []string{u}
-	case "windows": cmd = "rundll32"; args = []string{"url.dll,FileProtocolHandler", u}
-	default: return
+	case "linux":
+		cmd = "xdg-open"
+		args = []string{u}
+	case "darwin":
+		cmd = "open"
+		args = []string{u}
+	case "windows":
+		cmd = "rundll32"
+		args = []string{"url.dll,FileProtocolHandler", u}
+	default:
+		return
 	}
 	exec.Command(cmd, args...).Start()
 }
 
 func guiReqToConfig(req GUIRequest) (*Config, string, error) {
-	if req.BaseURL == "" { return nil, "", fmt.Errorf("base URL is required") }
-	if req.Wordlist == "" { return nil, "", fmt.Errorf("wordlist path is required") }
-	if _, err := os.Stat(req.Wordlist); err != nil { return nil, "", fmt.Errorf("wordlist not found: %s", req.Wordlist) }
+	if req.BaseURL == "" {
+		return nil, "", fmt.Errorf("base URL is required")
+	}
+	if req.Wordlist == "" {
+		return nil, "", fmt.Errorf("wordlist path is required")
+	}
+	if _, err := os.Stat(req.Wordlist); err != nil {
+		return nil, "", fmt.Errorf("wordlist not found: %s", req.Wordlist)
+	}
 
 	timeout := 8 * time.Second
 	if req.TimeoutStr != "" {
-		if d, err := time.ParseDuration(req.TimeoutStr); err == nil { timeout = d }
+		if d, err := time.ParseDuration(req.TimeoutStr); err == nil {
+			timeout = d
+		}
 	}
 	cfg := &Config{
 		BaseURL: req.BaseURL, Token: req.Token, Workers: req.Workers, Timeout: timeout,
@@ -757,19 +832,33 @@ func guiReqToConfig(req GUIRequest) (*Config, string, error) {
 		MaxBodyRead: 1 << 20, RetryCount: req.Retry, RetryDelay: 200 * time.Millisecond,
 		OutputFile: req.OutFile,
 	}
-	if cfg.Workers <= 0 { cfg.Workers = 20 }
+	if cfg.Workers <= 0 {
+		cfg.Workers = 20
+	}
 	parseStatuses := func(s string, m map[int]bool) {
 		for _, p := range strings.Split(s, ",") {
-			if n, err := strconv.Atoi(strings.TrimSpace(p)); err == nil { m[n] = true }
+			if n, err := strconv.Atoi(strings.TrimSpace(p)); err == nil {
+				m[n] = true
+			}
 		}
 	}
-	if req.FilterStatuses != "" { parseStatuses(req.FilterStatuses, cfg.FilterStatuses) }
-	if req.MatchStatuses != "" { parseStatuses(req.MatchStatuses, cfg.MatchStatuses) }
-	for _, s := range strings.Split(req.FilterSizes, ",") {
-		if n, err := strconv.ParseInt(strings.TrimSpace(s), 10, 64); err == nil { cfg.FilterSizes = append(cfg.FilterSizes, n) }
+	if req.FilterStatuses != "" {
+		parseStatuses(req.FilterStatuses, cfg.FilterStatuses)
 	}
-	if req.Rate > 0 { cfg.RateLimit = time.Duration(float64(time.Second) / req.Rate) }
-	if req.JitterMS > 0 { cfg.Jitter = time.Duration(req.JitterMS) * time.Millisecond }
+	if req.MatchStatuses != "" {
+		parseStatuses(req.MatchStatuses, cfg.MatchStatuses)
+	}
+	for _, s := range strings.Split(req.FilterSizes, ",") {
+		if n, err := strconv.ParseInt(strings.TrimSpace(s), 10, 64); err == nil {
+			cfg.FilterSizes = append(cfg.FilterSizes, n)
+		}
+	}
+	if req.Rate > 0 {
+		cfg.RateLimit = time.Duration(float64(time.Second) / req.Rate)
+	}
+	if req.JitterMS > 0 {
+		cfg.Jitter = time.Duration(req.JitterMS) * time.Millisecond
+	}
 	if req.ExtraHeaders != "" {
 		for _, h := range strings.Split(req.ExtraHeaders, ";") {
 			if parts := strings.SplitN(h, ":", 2); len(parts) == 2 {
@@ -784,30 +873,48 @@ func guiReqToConfig(req GUIRequest) (*Config, string, error) {
 
 func runCLI(ctx context.Context, cfg *Config, wordlistPath, filterSizes, filterStatuses, matchStatuses, methods, addHeaders, proxy string, rateLimit float64, jitterMS int, emit func(line, kind string)) {
 	print := func(line, kind string) {
-		if emit != nil { emit(line, kind) } else { fmt.Println(colorize2(kind, line)) }
+		if emit != nil {
+			emit(line, kind)
+		} else {
+			fmt.Println(colorize2(kind, line))
+		}
 	}
 
 	if filterStatuses != "" && len(cfg.FilterStatuses) == 0 {
 		for _, p := range strings.Split(filterStatuses, ",") {
-			if n, err := strconv.Atoi(strings.TrimSpace(p)); err == nil { cfg.FilterStatuses[n] = true }
+			if n, err := strconv.Atoi(strings.TrimSpace(p)); err == nil {
+				cfg.FilterStatuses[n] = true
+			}
 		}
 	}
 	if matchStatuses != "" && len(cfg.MatchStatuses) == 0 {
 		for _, p := range strings.Split(matchStatuses, ",") {
-			if n, err := strconv.Atoi(strings.TrimSpace(p)); err == nil { cfg.MatchStatuses[n] = true }
+			if n, err := strconv.Atoi(strings.TrimSpace(p)); err == nil {
+				cfg.MatchStatuses[n] = true
+			}
 		}
 	}
 	if filterSizes != "" && len(cfg.FilterSizes) == 0 {
 		for _, s := range strings.Split(filterSizes, ",") {
-			if n, err := strconv.ParseInt(strings.TrimSpace(s), 10, 64); err == nil { cfg.FilterSizes = append(cfg.FilterSizes, n) }
+			if n, err := strconv.ParseInt(strings.TrimSpace(s), 10, 64); err == nil {
+				cfg.FilterSizes = append(cfg.FilterSizes, n)
+			}
 		}
 	}
 	if methods != "" && len(cfg.Methods) == 0 {
-		for _, m := range strings.Split(methods, ",") { cfg.Methods = append(cfg.Methods, strings.ToUpper(strings.TrimSpace(m))) }
+		for _, m := range strings.Split(methods, ",") {
+			cfg.Methods = append(cfg.Methods, strings.ToUpper(strings.TrimSpace(m)))
+		}
 	}
-	if len(cfg.Methods) == 0 { cfg.Methods = []string{"GET", "POST", "OPTIONS"} }
-	if rateLimit > 0 && cfg.RateLimit == 0 { cfg.RateLimit = time.Duration(float64(time.Second) / rateLimit) }
-	if jitterMS > 0 && cfg.Jitter == 0 { cfg.Jitter = time.Duration(jitterMS) * time.Millisecond }
+	if len(cfg.Methods) == 0 {
+		cfg.Methods = []string{"GET", "POST", "OPTIONS"}
+	}
+	if rateLimit > 0 && cfg.RateLimit == 0 {
+		cfg.RateLimit = time.Duration(float64(time.Second) / rateLimit)
+	}
+	if jitterMS > 0 && cfg.Jitter == 0 {
+		cfg.Jitter = time.Duration(jitterMS) * time.Millisecond
+	}
 	if addHeaders != "" && len(cfg.AddHeaders) == 0 {
 		for _, h := range strings.Split(addHeaders, ";") {
 			if parts := strings.SplitN(h, ":", 2); len(parts) == 2 {
@@ -815,10 +922,18 @@ func runCLI(ctx context.Context, cfg *Config, wordlistPath, filterSizes, filterS
 			}
 		}
 	}
-	if proxy != "" && cfg.Proxy == "" { cfg.Proxy = proxy }
-	if !strings.HasSuffix(cfg.BaseURL, "/") { cfg.BaseURL += "/" }
-	if cfg.Timeout == 0 { cfg.Timeout = 8 * time.Second }
-	if cfg.Workers <= 0 { cfg.Workers = 20 }
+	if proxy != "" && cfg.Proxy == "" {
+		cfg.Proxy = proxy
+	}
+	if !strings.HasSuffix(cfg.BaseURL, "/") {
+		cfg.BaseURL += "/"
+	}
+	if cfg.Timeout == 0 {
+		cfg.Timeout = 8 * time.Second
+	}
+	if cfg.Workers <= 0 {
+		cfg.Workers = 20
+	}
 
 	transport := &http.Transport{
 		TLSClientConfig:     &tls.Config{InsecureSkipVerify: true},
@@ -827,12 +942,19 @@ func runCLI(ctx context.Context, cfg *Config, wordlistPath, filterSizes, filterS
 		IdleConnTimeout:     60 * time.Second,
 	}
 	if cfg.Proxy != "" {
-		if pu, err := url.Parse(cfg.Proxy); err == nil { transport.Proxy = http.ProxyURL(pu) }
+		if pu, err := url.Parse(cfg.Proxy); err == nil {
+			transport.Proxy = http.ProxyURL(pu)
+		}
 	}
 	client := &http.Client{
 		Transport: transport,
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
-			if cfg.FollowRedirects { if len(via) >= 10 { return fmt.Errorf("too many redirects") }; return nil }
+			if cfg.FollowRedirects {
+				if len(via) >= 10 {
+					return fmt.Errorf("too many redirects")
+				}
+				return nil
+			}
 			return http.ErrUseLastResponse
 		},
 	}
@@ -842,14 +964,21 @@ func runCLI(ctx context.Context, cfg *Config, wordlistPath, filterSizes, filterS
 
 	var outWriter io.Writer
 	if cfg.OutputFile != "" {
-		if f, err := os.Create(cfg.OutputFile); err == nil { defer f.Close(); outWriter = f }
+		if f, err := os.Create(cfg.OutputFile); err == nil {
+			defer f.Close()
+			outWriter = f
+		}
 	}
 
 	print(fmt.Sprintf("[*] Target   : %s", cfg.BaseURL), "info")
 	print(fmt.Sprintf("[*] Methods  : %s", strings.Join(cfg.Methods, ", ")), "info")
 	print(fmt.Sprintf("[*] Workers  : %d", cfg.Workers), "info")
-	if cfg.Token != "" { print(fmt.Sprintf("[*] Token    : %s...", cfg.Token[:min(8, len(cfg.Token))]), "info") }
-	if cfg.Proxy != "" { print(fmt.Sprintf("[*] Proxy    : %s", cfg.Proxy), "info") }
+	if cfg.Token != "" {
+		print(fmt.Sprintf("[*] Token    : %s...", cfg.Token[:min(8, len(cfg.Token))]), "info")
+	}
+	if cfg.Proxy != "" {
+		print(fmt.Sprintf("[*] Proxy    : %s", cfg.Proxy), "info")
+	}
 	sep := strings.Repeat("─", 84)
 	print(sep, "header")
 	print(fmt.Sprintf("%-8s %-6s %-9s %-7s %-5s %-22s %s", "METHOD", "STATUS", "SIZE", "TIME", "UMS", "CONTENT-TYPE", "ROUTE"), "header")
@@ -874,22 +1003,35 @@ func runCLI(ctx context.Context, cfg *Config, wordlistPath, filterSizes, filterS
 				r.Method, r.Status, r.BodySize,
 				fmt.Sprintf("%dms", r.RespTime.Milliseconds()),
 				r.UpstreamMS, truncate(r.ContentType, 22), r.Path)
-			if r.Location != "" { line += " → " + r.Location }
+			if r.Location != "" {
+				line += " → " + r.Location
+			}
 			kind := statusKind(r.Status)
 			print("[+] "+line, kind)
-			if outWriter != nil { fmt.Fprintln(outWriter, line) }
+			if outWriter != nil {
+				fmt.Fprintln(outWriter, line)
+			}
 		}
 	}()
 
 	file, err := os.Open(wordlistPath)
-	if err != nil { close(pathsChan); wg.Wait(); close(resultsChan); printerDone.Wait(); print("[-] Cannot open wordlist: "+err.Error(), "err"); return }
+	if err != nil {
+		close(pathsChan)
+		wg.Wait()
+		close(resultsChan)
+		printerDone.Wait()
+		print("[-] Cannot open wordlist: "+err.Error(), "err")
+		return
+	}
 	defer file.Close()
 
 	scanner := bufio.NewScanner(file)
 scanLoop:
 	for scanner.Scan() {
 		ln := strings.TrimSpace(scanner.Text())
-		if ln == "" || strings.HasPrefix(ln, "#") { continue }
+		if ln == "" || strings.HasPrefix(ln, "#") {
+			continue
+		}
 		select {
 		case <-ctx.Done():
 			break scanLoop
@@ -923,7 +1065,11 @@ scanLoop:
 
 func workerLoop(ctx context.Context, client *http.Client, jar *TokenJar, cfg *Config, queue <-chan string, results chan<- Result, stats *Stats) {
 	var limiter <-chan time.Time
-	if cfg.RateLimit > 0 { t := time.NewTicker(cfg.RateLimit); defer t.Stop(); limiter = t.C }
+	if cfg.RateLimit > 0 {
+		t := time.NewTicker(cfg.RateLimit)
+		defer t.Stop()
+		limiter = t.C
+	}
 	for {
 		var rawPath string
 		var ok bool
@@ -931,15 +1077,25 @@ func workerLoop(ctx context.Context, client *http.Client, jar *TokenJar, cfg *Co
 		case <-ctx.Done():
 			return
 		case rawPath, ok = <-queue:
-			if !ok { return }
+			if !ok {
+				return
+			}
 		}
 		path := strings.TrimPrefix(rawPath, "/")
 		targetURL, err := url.Parse(cfg.BaseURL + path)
-		if err != nil { continue }
+		if err != nil {
+			continue
+		}
 		for _, method := range cfg.Methods {
-			if ctx.Err() != nil { return }
+			if ctx.Err() != nil {
+				return
+			}
 			if limiter != nil {
-				select { case <-ctx.Done(): return; case <-limiter: }
+				select {
+				case <-ctx.Done():
+					return
+				case <-limiter:
+				}
 			}
 			if cfg.Jitter > 0 {
 				timer := time.NewTimer(time.Duration(rand.Int63n(int64(cfg.Jitter))))
@@ -951,7 +1107,11 @@ func workerLoop(ctx context.Context, client *http.Client, jar *TokenJar, cfg *Co
 				}
 			}
 			if r := probe(ctx, client, jar, cfg, method, targetURL, path, stats); r != nil {
-				select { case <-ctx.Done(): return; case results <- *r: }
+				select {
+				case <-ctx.Done():
+					return
+				case results <- *r:
+				}
 			}
 		}
 	}
@@ -960,7 +1120,9 @@ func workerLoop(ctx context.Context, client *http.Client, jar *TokenJar, cfg *Co
 func probe(ctx context.Context, client *http.Client, jar *TokenJar, cfg *Config, method string, targetURL *url.URL, path string, stats *Stats) *Result {
 	var lastErr error
 	for attempt := 0; attempt <= cfg.RetryCount; attempt++ {
-		if ctx.Err() != nil { return nil }
+		if ctx.Err() != nil {
+			return nil
+		}
 		if attempt > 0 {
 			timer := time.NewTimer(cfg.RetryDelay)
 			select {
@@ -971,80 +1133,145 @@ func probe(ctx context.Context, client *http.Client, jar *TokenJar, cfg *Config,
 			}
 		}
 		r, err := doRequest(ctx, client, jar, cfg, method, targetURL, path, stats)
-		if ctx.Err() != nil { return nil }
-		if err == nil { return r }
+		if ctx.Err() != nil {
+			return nil
+		}
+		if err == nil {
+			return r
+		}
 		lastErr = err
 	}
-	if ctx.Err() != nil { return nil }
+	if ctx.Err() != nil {
+		return nil
+	}
 	stats.Errors.Add(1)
-	if cfg.Verbose { fmt.Fprintf(os.Stderr, "[-] Error %-7s /%s: %v\n", method, path, lastErr) }
+	if cfg.Verbose {
+		fmt.Fprintf(os.Stderr, "[-] Error %-7s /%s: %v\n", method, path, lastErr)
+	}
 	return nil
 }
 
 func doRequest(parent context.Context, client *http.Client, jar *TokenJar, cfg *Config, method string, targetURL *url.URL, path string, stats *Stats) (*Result, error) {
 	var bodyReader io.Reader
-	if method == "POST" || method == "PUT" || method == "PATCH" { bodyReader = bytes.NewReader([]byte("{}")) }
+	if method == "POST" || method == "PUT" || method == "PATCH" {
+		bodyReader = bytes.NewReader([]byte("{}"))
+	}
 	reqCtx, cancel := context.WithTimeout(parent, cfg.Timeout)
 	defer cancel()
 
 	req, err := http.NewRequestWithContext(reqCtx, method, targetURL.String(), bodyReader)
-	if err != nil { return nil, err }
-	if tok := jar.Get(); tok != "" { req.Header.Set("Authorization", "Bearer "+tok) }
+	if err != nil {
+		return nil, err
+	}
+	if tok := jar.Get(); tok != "" {
+		req.Header.Set("Authorization", "Bearer "+tok)
+	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json, */*")
 	req.Header.Set("User-Agent", "Mozilla/5.0 (X11; Linux x86_64; rv:109.0) Gecko/20100101 Firefox/115.0")
-	for k, v := range cfg.AddHeaders { req.Header.Set(k, v) }
+	for k, v := range cfg.AddHeaders {
+		req.Header.Set(k, v)
+	}
 
 	start := time.Now()
 	resp, err := client.Do(req)
-	if err != nil { return nil, err }
+	if err != nil {
+		return nil, err
+	}
 	defer resp.Body.Close()
 	elapsed := time.Since(start)
 	stats.Sent.Add(1)
 
 	var bodySize int64
-	if cfg.DrainBody { n, _ := io.Copy(io.Discard, io.LimitReader(resp.Body, cfg.MaxBodyRead)); bodySize = n } else { bodySize = resp.ContentLength }
+	if cfg.DrainBody {
+		n, _ := io.Copy(io.Discard, io.LimitReader(resp.Body, cfg.MaxBodyRead))
+		bodySize = n
+	} else {
+		bodySize = resp.ContentLength
+	}
 
 	result := &Result{
 		Method: method, Path: path, Status: resp.StatusCode, BodySize: bodySize,
 		ContentType: strings.TrimSpace(strings.SplitN(resp.Header.Get("Content-Type"), ";", 2)[0]),
-		UpstreamMS: resp.Header.Get("X-Envoy-Upstream-Service-Time"),
-		Location:   resp.Header.Get("Location"),
-		RespTime:   elapsed,
+		UpstreamMS:  resp.Header.Get("X-Envoy-Upstream-Service-Time"),
+		Location:    resp.Header.Get("Location"),
+		RespTime:    elapsed,
 	}
-	if shouldFilter(result, cfg) { stats.Filtered.Add(1); return nil, nil }
+	if shouldFilter(result, cfg) {
+		stats.Filtered.Add(1)
+		return nil, nil
+	}
 	stats.Hits.Add(1)
 	return result, nil
 }
 
 func shouldFilter(r *Result, cfg *Config) bool {
-	if len(cfg.MatchStatuses) > 0 { return !cfg.MatchStatuses[r.Status] }
-	for _, fs := range cfg.FilterSizes { if r.BodySize == fs { return true } }
-	if cfg.FilterStatuses[r.Status] && r.UpstreamMS == "" { return true }
+	if len(cfg.MatchStatuses) > 0 {
+		return !cfg.MatchStatuses[r.Status]
+	}
+	for _, fs := range cfg.FilterSizes {
+		if r.BodySize == fs {
+			return true
+		}
+	}
+	if cfg.FilterStatuses[r.Status] && r.UpstreamMS == "" {
+		return true
+	}
 	return false
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 func statusKind(s int) string {
-	switch { case s >= 200 && s < 300: return "hit2"; case s >= 300 && s < 400: return "hit3"
-		case s == 401 || s == 403: return "hit4"; case s >= 500: return "err"; default: return "info" }
+	switch {
+	case s >= 200 && s < 300:
+		return "hit2"
+	case s >= 300 && s < 400:
+		return "hit3"
+	case s == 401 || s == 403:
+		return "hit4"
+	case s >= 500:
+		return "err"
+	default:
+		return "info"
+	}
 }
 
 func colorize2(kind, line string) string {
 	switch kind {
-	case "hit2": return "\033[32m" + line + "\033[0m"
-	case "hit3": return "\033[36m" + line + "\033[0m"
-	case "hit4": return "\033[33m" + line + "\033[0m"
-	case "err":  return "\033[31m" + line + "\033[0m"
-	case "done": return "\033[32m" + line + "\033[0m"
-	default: return line
+	case "hit2":
+		return "\033[32m" + line + "\033[0m"
+	case "hit3":
+		return "\033[36m" + line + "\033[0m"
+	case "hit4":
+		return "\033[33m" + line + "\033[0m"
+	case "err":
+		return "\033[31m" + line + "\033[0m"
+	case "done":
+		return "\033[32m" + line + "\033[0m"
+	default:
+		return line
 	}
 }
 
-func truncate(s string, n int) string { if len(s) <= n { return s }; return s[:n-1] + "…" }
-func min(a, b int) int { if a < b { return a }; return b }
-func max(a, b int) int { if a > b { return a }; return b }
+func truncate(s string, n int) string {
+	if len(s) <= n {
+		return s
+	}
+	return s[:n-1] + "…"
+}
+func min(a, b int) int {
+	if a < b {
+		return a
+	}
+	return b
+}
+func max(a, b int) int {
+	if a > b {
+		return a
+	}
+	return b
+}
 
 // ─── Embedded GUI ─────────────────────────────────────────────────────────────
 
@@ -2495,7 +2722,7 @@ func buildPlaybook(program string) Playbook {
 	}
 	if techSet["WebSocket"] {
 		add(ToolRec{Tool: "WebSocket CSRF", Tier: "A", Tags: []string{"websocket"},
-			Why: "Cross-site WS handshake with no origin check → authenticated action replay.",
+			Why:      "Cross-site WS handshake with no origin check → authenticated action replay.",
 			Commands: []string{"# Build a cross-origin WS client, replay authenticated frames; check Origin enforcement"}})
 	}
 	if techSet["Spring"] {
@@ -2507,7 +2734,7 @@ func buildPlaybook(program string) Playbook {
 	}
 	if techSet["Stripe / Payments"] {
 		add(ToolRec{Tool: "Payment OAuth / DCR chain", Tier: "S", Tags: []string{"payments", "oauth"},
-			Why: "Your Stripe/Bridge #3637685 class: unauthenticated dynamic client registration → live token exchange.",
+			Why:      "Your Stripe/Bridge #3637685 class: unauthenticated dynamic client registration → live token exchange.",
 			Commands: []string{"# Enumerate connect/oauth endpoints; test DCR without auth, then exchange for a usable token"}})
 	}
 
